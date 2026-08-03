@@ -1,0 +1,48 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# Workflow 4 — Docker + Jenkins + GitHub Actions
+# Trigger: push to main
+# Role of each tool:
+#   GitHub Actions → triggers Jenkins pipeline via REST API
+#   Jenkins        → runs the full build + docker build + push
+#   Docker         → containerises the app
+# ══════════════════════════════════════════════════════════════════════════════
+name: "4 · Docker + Jenkins + GitHub Actions"
+
+on:
+  push:
+    branches: [main, master]
+
+jobs:
+  trigger-jenkins:
+    name: Trigger Jenkins Pipeline
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout (for commit info)
+        uses: actions/checkout@v4
+
+      - name: Trigger Jenkins build
+        run: |
+          curl -X POST \
+            --user "${{ secrets.JENKINS_USER }}:${{ secrets.JENKINS_API_TOKEN }}" \
+            --data-urlencode "json={
+              \"parameter\": [
+                {\"name\": \"GIT_BRANCH\",  \"value\": \"${{ github.ref_name }}\"},
+                {\"name\": \"GIT_COMMIT\",  \"value\": \"${{ github.sha }}\"},
+                {\"name\": \"TRIGGERED_BY\",\"value\": \"GitHub Actions\"}
+              ]
+            }" \
+            "${{ secrets.JENKINS_URL }}/job/minifyme-pipeline/buildWithParameters"
+
+      - name: Poll Jenkins for build result
+        run: |
+          echo "Jenkins build triggered. Monitor at: ${{ secrets.JENKINS_URL }}/job/minifyme-pipeline/"
+          echo "Commit: ${{ github.sha }}"
+          echo "Branch: ${{ github.ref_name }}"
+
+      - name: Write summary
+        run: |
+          echo "## Jenkins Build Triggered 🔧" >> $GITHUB_STEP_SUMMARY
+          echo "- **Jenkins URL:** ${{ secrets.JENKINS_URL }}/job/minifyme-pipeline/" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch:** \`${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY

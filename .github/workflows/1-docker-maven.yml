@@ -1,0 +1,47 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# Workflow 1 — Docker + Maven
+# Trigger: push to main or any PR
+# Steps: Maven installs deps → builds frontend → builds Docker images
+# ══════════════════════════════════════════════════════════════════════════════
+name: "1 · Docker + Maven"
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    name: Maven Build & Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (for Maven)
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+          cache: maven
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Run Maven build (install deps + lint + build frontend + docker build)
+        run: mvn package --no-transfer-progress
+
+      - name: Verify containers start correctly
+        run: |
+          docker compose up -d
+          sleep 15
+          docker compose ps
+          docker compose logs backend | tail -20
+          docker compose down

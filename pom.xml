@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.minifyme</groupId>
+  <artifactId>minifyme</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+
+  <name>MinifyMe - URL Shortener</name>
+  <description>Full-stack URL shortener: Node.js backend + React/Vite frontend</description>
+
+  <properties>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <docker.image.prefix>minifyme</docker.image.prefix>
+    <app.version>1.0.0</app.version>
+  </properties>
+
+  <build>
+    <plugins>
+
+      <!-- ── 1. Install all npm dependencies ─────────────────────────────── -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.1.0</version>
+        <executions>
+
+          <!-- Root deps -->
+          <execution>
+            <id>npm-install-root</id>
+            <phase>initialize</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <executable>npm</executable>
+              <arguments><argument>install</argument></arguments>
+            </configuration>
+          </execution>
+
+          <!-- Backend deps -->
+          <execution>
+            <id>npm-install-backend</id>
+            <phase>initialize</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <executable>npm</executable>
+              <arguments><argument>install</argument></arguments>
+              <workingDirectory>${project.basedir}/backend</workingDirectory>
+            </configuration>
+          </execution>
+
+          <!-- Frontend deps -->
+          <execution>
+            <id>npm-install-frontend</id>
+            <phase>initialize</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <executable>npm</executable>
+              <arguments><argument>install</argument></arguments>
+              <workingDirectory>${project.basedir}/frontend</workingDirectory>
+            </configuration>
+          </execution>
+
+          <!-- ── 2. Lint frontend ──────────────────────────────────────────── -->
+          <execution>
+            <id>npm-lint-frontend</id>
+            <phase>validate</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <executable>npm</executable>
+              <arguments><argument>run</argument><argument>lint</argument></arguments>
+              <workingDirectory>${project.basedir}/frontend</workingDirectory>
+            </configuration>
+          </execution>
+
+          <!-- ── 3. Build frontend ─────────────────────────────────────────── -->
+          <execution>
+            <id>npm-build-frontend</id>
+            <phase>compile</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <executable>npm</executable>
+              <arguments><argument>run</argument><argument>build</argument></arguments>
+              <workingDirectory>${project.basedir}/frontend</workingDirectory>
+            </configuration>
+          </execution>
+
+          <!-- ── 4. Build Docker images via docker-compose ─────────────────── -->
+          <execution>
+            <id>docker-build</id>
+            <phase>package</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <executable>docker</executable>
+              <arguments>
+                <argument>compose</argument>
+                <argument>build</argument>
+                <argument>--no-cache</argument>
+              </arguments>
+            </configuration>
+          </execution>
+
+        </executions>
+      </plugin>
+
+    </plugins>
+  </build>
+
+  <!-- ── Profiles ──────────────────────────────────────────────────────────── -->
+  <profiles>
+
+    <!-- mvn package -P docker-push  →  build + push images to Docker Hub -->
+    <profile>
+      <id>docker-push</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <version>3.1.0</version>
+            <executions>
+              <execution>
+                <id>docker-push-images</id>
+                <phase>deploy</phase>
+                <goals><goal>exec</goal></goals>
+                <configuration>
+                  <executable>docker</executable>
+                  <arguments>
+                    <argument>compose</argument>
+                    <argument>push</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- mvn verify -P run-local  →  spin up full stack locally -->
+    <profile>
+      <id>run-local</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <version>3.1.0</version>
+            <executions>
+              <execution>
+                <id>docker-compose-up</id>
+                <phase>verify</phase>
+                <goals><goal>exec</goal></goals>
+                <configuration>
+                  <executable>docker</executable>
+                  <arguments>
+                    <argument>compose</argument>
+                    <argument>up</argument>
+                    <argument>-d</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+  </profiles>
+
+</project>
